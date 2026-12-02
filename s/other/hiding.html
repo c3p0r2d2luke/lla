@@ -1,111 +1,346 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Browser-Based Safe JS/File Steganography</title>
-      <meta charset="utf-8">
-</head>
-<body>
-<h2>Hide Text or JS/File in a Carrier File</h2>
-
-<label>Carrier File:</label>
-<input type="file" id="carrierInput"><br><br>
-
-<label>Secret Text/JS (optional):</label>
-<textarea id="secretText" placeholder="Enter text or JS to hide"></textarea><br><br>
-
-<label>Or select a Secret File:</label>
-<input type="file" id="secretFile"><br><br>
-
-<button id="hideBtn">Hide Secret</button><br><br>
-<a id="downloadLink" style="display:none;">Download Stego File</a>
-<br><br>
-
-<h3>Extract and Run Secret</h3>
-<label>Select Stego File:</label>
-<input type="file" id="stegoInput"><br><br>
-<button id="extractBtn">Extract Secret</button><br><br>
-<p id="extractedData"></p>
-<button id="runJsBtn" style="display:none;">Run Extracted JS</button>
-
-<script>
-const carrierInput = document.getElementById('carrierInput');
-const secretText = document.getElementById('secretText');
-const secretFile = document.getElementById('secretFile');
-const hideBtn = document.getElementById('hideBtn');
-const downloadLink = document.getElementById('downloadLink');
-const stegoInput = document.getElementById('stegoInput');
-const extractBtn = document.getElementById('extractBtn');
-const extractedData = document.getElementById('extractedData');
-const runJsBtn = document.getElementById('runJsBtn');
-
-hideBtn.addEventListener('click', () => {
-  const carrier = carrierInput.files[0];
-  if (!carrier) return alert("Select a carrier file!");
-
-  const reader = new FileReader();
-  reader.onload = () => {
-    let marker, secretPromise;
-
-    if(secretText.value){
-      marker = "::TEXT::";
-      secretPromise = Promise.resolve(secretText.value);
-    } else if(secretFile.files[0]){
-      marker = "::FILE::";
-      secretPromise = new Promise(resolve => {
-        const fr = new FileReader();
-        fr.onload = () => resolve(btoa(fr.result));
-        fr.readAsBinaryString(secretFile.files[0]);
-      });
-    } else return alert("Enter text or select a secret file!");
-
-    secretPromise.then(secretData => {
-      const stegoData = reader.result + marker + secretData;
-      const blob = new Blob([stegoData], {type:"application/octet-stream"});
-      downloadLink.href = URL.createObjectURL(blob);
-      downloadLink.download = carrier.name; // keep original extension
-      downloadLink.style.display = "inline";
-      downloadLink.textContent = "Download Stego File";
-    });
+    <style>
+  :root {
+    color-scheme: light;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+      sans-serif;
+    color: #1f2937;
+    background: #f3f6fb;
   }
-  reader.readAsBinaryString(carrier);
-});
 
-extractBtn.addEventListener('click', () => {
-  const stegoFile = stegoInput.files[0];
-  if (!stegoFile) return alert("Select a stego file!");
+  * {
+    box-sizing: border-box;
+  }
 
-  const reader = new FileReader();
-  reader.onload = () => {
-    const content = reader.result;
-    if(content.includes("::TEXT::")){
-      const secret = content.split("::TEXT::")[1];
-      extractedData.textContent = secret;
-      if(secret.trim().startsWith("function") || secret.includes("console.log")){
-        runJsBtn.style.display = "inline";
-      } else {
-        runJsBtn.style.display = "none";
-      }
-    } else if(content.includes("::FILE::")){
-      const base64 = content.split("::FILE::")[1];
-      const blob = new Blob([atob(base64)], {type:"application/octet-stream"});
-      const url = URL.createObjectURL(blob);
-      extractedData.innerHTML = `<a href="${url}" download="extracted_secret">Download Hidden File</a>`;
-      runJsBtn.style.display = "none";
-    } else {
-      extractedData.textContent = "No hidden secret found!";
-      runJsBtn.style.display = "none";
+  body {
+    width: min(100% - 2rem, 720px);
+    margin: 3rem auto;
+    padding: 2rem;
+    background: #fff;
+    border: 1px solid #e5eaf2;
+    border-radius: 16px;
+    box-shadow: 0 12px 36px rgb(31 41 55 / 8%);
+  }
+
+  h2 {
+    margin: 0 0 1.25rem;
+    color: #172554;
+    font-size: 1.4rem;
+  }
+
+  hr {
+    margin: 2rem 0;
+    border: 0;
+    border-top: 1px solid #e5eaf2;
+  }
+
+  label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+  }
+
+  input[type="file"],
+  textarea {
+    display: block;
+    width: 100%;
+    margin-top: 0.5rem;
+    padding: 0.75rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+  }
+
+  textarea {
+    min-height: 120px;
+    resize: vertical;
+  }
+
+  input:focus-visible,
+  textarea:focus-visible,
+  button:focus-visible,
+  a:focus-visible {
+    outline: 3px solid rgb(37 99 235 / 30%);
+    outline-offset: 2px;
+    border-color: #2563eb;
+  }
+
+  button,
+  a[download] {
+    display: inline-block;
+    margin: 0.25rem 0 1rem;
+    padding: 0.7rem 1rem;
+    border: 0;
+    border-radius: 8px;
+    background: #2563eb;
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  button:hover,
+  a[download]:hover {
+    background: #1d4ed8;
+  }
+
+  button:active,
+  a[download]:active {
+    transform: translateY(1px);
+  }
+
+  #status {
+    min-height: 1.5em;
+    color: #475569;
+  }
+
+  #extractedText {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    padding: 1rem;
+    border-radius: 8px;
+    background: #f8fafc;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  @media (max-width: 520px) {
+    body {
+      width: min(100% - 1rem, 720px);
+      margin: 0.5rem auto;
+      padding: 1.25rem;
+      border-radius: 12px;
     }
   }
-  reader.readAsBinaryString(stegoFile);
-});
+</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hide Text and a File in a Carrier</title>
+</head>
+<body>
+  <h2>Hide text and a file in a carrier</h2>
 
-runJsBtn.addEventListener('click', () => {
-  try {
-    eval(extractedData.textContent);
-  } catch(e){
-    alert("Error running JS: " + e);
-  }
-});
-</script>
+  <label>
+    Carrier file:
+    <input type="file" id="carrierInput">
+  </label>
+  <br><br>
+
+  <label>
+    Secret text (optional):
+    <textarea id="secretText" placeholder="Enter text to hide"></textarea>
+  </label>
+  <br><br>
+
+  <label>
+    Secret file (optional):
+    <input type="file" id="secretFile">
+  </label>
+  <br><br>
+
+  <button id="hideBtn">Hide Secrets</button>
+  <a id="downloadLink" hidden>Download Stego File</a>
+
+  <hr>
+
+  <h2>Extract</h2>
+  <label>
+    Stego file:
+    <input type="file" id="stegoInput">
+  </label>
+  <br><br>
+
+  <button id="extractBtn">Extract Secrets</button>
+  <p id="status"></p>
+  <pre id="extractedText"></pre>
+  <a id="fileDownload" hidden>Download Hidden File</a>
+
+  <script>
+    const MAGIC = new TextEncoder().encode("STEGOV1!");
+    const encoder = new TextEncoder();
+    const decoder = new TextDecoder();
+
+    const carrierInput = document.getElementById("carrierInput");
+    const secretText = document.getElementById("secretText");
+    const secretFile = document.getElementById("secretFile");
+    const hideBtn = document.getElementById("hideBtn");
+    const downloadLink = document.getElementById("downloadLink");
+    const stegoInput = document.getElementById("stegoInput");
+    const extractBtn = document.getElementById("extractBtn");
+    const status = document.getElementById("status");
+    const extractedText = document.getElementById("extractedText");
+    const fileDownload = document.getElementById("fileDownload");
+
+    let previousStegoUrl;
+    let previousExtractedUrl;
+
+    function concatBytes(...arrays) {
+      const length = arrays.reduce((sum, array) => sum + array.length, 0);
+      const result = new Uint8Array(length);
+      let offset = 0;
+
+      for (const array of arrays) {
+        result.set(array, offset);
+        offset += array.length;
+      }
+
+      return result;
+    }
+
+    function writeUint32(value) {
+      const bytes = new Uint8Array(4);
+      new DataView(bytes.buffer).setUint32(0, value, false);
+      return bytes;
+    }
+
+    function readUint32(bytes, offset) {
+      return new DataView(
+        bytes.buffer,
+        bytes.byteOffset + offset,
+        4
+      ).getUint32(0, false);
+    }
+
+    function hasMagic(bytes, offset) {
+      if (offset + MAGIC.length > bytes.length) return false;
+
+      return MAGIC.every((byte, index) => bytes[offset + index] === byte);
+    }
+
+    function safeDownloadName(name) {
+      // Prevent path components from becoming part of the downloaded name.
+      return name.replace(/[\\/]/g, "_") || "extracted-file";
+    }
+
+    hideBtn.addEventListener("click", async () => {
+      const carrier = carrierInput.files[0];
+      const file = secretFile.files[0];
+      const text = secretText.value;
+
+      if (!carrier) {
+        alert("Select a carrier file.");
+        return;
+      }
+
+      if (!text && !file) {
+        alert("Enter secret text, select a secret file, or provide both.");
+        return;
+      }
+
+      try {
+        const payload = {
+          text: text || null,
+          fileName: file ? file.name : null,
+          fileType: file ? (file.type || "application/octet-stream") : null
+        };
+
+        const header = encoder.encode(JSON.stringify(payload));
+        const fileBytes = file
+          ? new Uint8Array(await file.arrayBuffer())
+          : new Uint8Array();
+
+        const carrierBytes = new Uint8Array(await carrier.arrayBuffer());
+
+        // Layout: carrier bytes + magic + header length + JSON header + file bytes
+        const trailer = concatBytes(
+          MAGIC,
+          writeUint32(header.length),
+          header,
+          fileBytes
+        );
+
+        const stegoBlob = new Blob([carrierBytes, trailer], {
+          type: "application/octet-stream"
+        });
+
+        if (previousStegoUrl) URL.revokeObjectURL(previousStegoUrl);
+        previousStegoUrl = URL.createObjectURL(stegoBlob);
+
+        downloadLink.href = previousStegoUrl;
+        downloadLink.download = `${carrier.name}.stego`;
+        downloadLink.hidden = false;
+        status.textContent = "Secrets added. Download the stego file.";
+      } catch (error) {
+        console.error(error);
+        alert("Could not create the stego file.");
+      }
+    });
+
+    extractBtn.addEventListener("click", async () => {
+      const stegoFile = stegoInput.files[0];
+
+      extractedText.textContent = "";
+      fileDownload.hidden = true;
+      status.textContent = "";
+
+      if (!stegoFile) {
+        alert("Select a stego file.");
+        return;
+      }
+
+      try {
+        const bytes = new Uint8Array(await stegoFile.arrayBuffer());
+
+        // Find the last marker, allowing the carrier itself to contain the marker.
+        let markerOffset = -1;
+        for (let i = bytes.length - MAGIC.length; i >= 0; i--) {
+          if (hasMagic(bytes, i)) {
+            markerOffset = i;
+            break;
+          }
+        }
+
+        if (markerOffset < 0 || markerOffset + MAGIC.length + 4 > bytes.length) {
+          status.textContent = "No hidden payload was found.";
+          return;
+        }
+
+        const headerLengthOffset = markerOffset + MAGIC.length;
+        const headerLength = readUint32(bytes, headerLengthOffset);
+        const headerStart = headerLengthOffset + 4;
+        const payloadStart = headerStart + headerLength;
+
+        if (payloadStart > bytes.length) {
+          status.textContent = "The hidden payload is malformed.";
+          return;
+        }
+
+        const payload = JSON.parse(
+          decoder.decode(bytes.slice(headerStart, payloadStart))
+        );
+
+        if (payload.text) {
+          extractedText.textContent = payload.text;
+        }
+
+        const hiddenFileBytes = bytes.slice(payloadStart);
+        if (payload.fileName && hiddenFileBytes.length > 0) {
+          if (previousExtractedUrl) URL.revokeObjectURL(previousExtractedUrl);
+
+          const blob = new Blob([hiddenFileBytes], {
+            type: payload.fileType || "application/octet-stream"
+          });
+
+          previousExtractedUrl = URL.createObjectURL(blob);
+          fileDownload.href = previousExtractedUrl;
+          fileDownload.download = safeDownloadName(payload.fileName);
+          fileDownload.textContent = `Download ${fileDownload.download}`;
+          fileDownload.hidden = false;
+        }
+
+        status.textContent = "Extraction complete.";
+      } catch (error) {
+        console.error(error);
+        status.textContent = "Could not extract the payload; the file may be invalid or damaged.";
+      }
+    });
+  </script>
 </body>
 </html>
