@@ -124,6 +124,27 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
   throw new Error("PORT must be an integer between 1 and 65535.");
 }
 const chatShellPath = resolve(publicDirectory, "index.html");
+const chatStartupPath = `${chatBasePath || ""}/?ready=1`;
+const chatStartupPage = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Loading chat</title>
+  <style>
+    html, body { width: 100%; height: 100%; margin: 0; background: #fff; overflow: hidden; }
+    img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  </style>
+</head>
+<body>
+  <img src="/s/wompwomp.png" alt="">
+  <script>
+    window.addEventListener("load", () => {
+      window.setTimeout(() => window.location.replace(${JSON.stringify(chatStartupPath)}), 5000);
+    }, { once: true });
+  </script>
+</body>
+</html>`;
 
 const server = createServer(async (request, response) => {
   response.setHeader("X-Content-Type-Options", "nosniff");
@@ -218,6 +239,16 @@ const server = createServer(async (request, response) => {
         "Cache-Control": "no-store",
       });
       response.end(request.method === "HEAD" ? undefined : maintenancePage);
+      return;
+    }
+
+    if (requestUrl.searchParams.get("ready") !== "1") {
+      response.writeHead(200, {
+        "Content-Type": "text/html; charset=utf-8",
+        "Content-Length": Buffer.byteLength(chatStartupPage),
+        "Cache-Control": "no-store",
+      });
+      response.end(request.method === "HEAD" ? undefined : chatStartupPage);
       return;
     }
 
