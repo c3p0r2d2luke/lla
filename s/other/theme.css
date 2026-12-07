@@ -1,0 +1,353 @@
+:root {
+  color-scheme: dark;
+  --bg-main: #313338;
+  --bg-secondary: #1e1f22;
+  --bg-tertiary: #2b2d31;
+  --bg-hover: #404249;
+  --bg-elevated: #383a40;
+  --bg-input: #1e1f22;
+  --text-main: #dbdee1;
+  --text-muted: #949ba4;
+  --text-link: #00a8fc;
+  --accent: #5865f2;
+  --accent-hover: #4752c4;
+  --surface-border: rgba(255, 255, 255, 0.08);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body.tool-page {
+  min-height: 100vh;
+  margin: 0;
+  padding: 24px;
+  background: var(--bg-secondary);
+  color: var(--text-main);
+  font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont,
+    "Helvetica Neue", Arial, sans-serif;
+}
+
+body.tool-page--card {
+  width: min(100% - 32px, 760px);
+  margin: 32px auto;
+  padding: 24px;
+  border: 1px solid var(--surface-border);
+  border-radius: 12px;
+  background: var(--bg-main);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
+}
+
+body.tool-page--fullscreen {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  background: #000;
+}
+
+h1,
+h2,
+h3 {
+  color: #fff;
+}
+
+a {
+  color: var(--text-link);
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button,
+a[download] {
+  border: 0;
+  border-radius: 6px;
+  padding: 9px 14px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+button:hover,
+a[download]:hover {
+  background: var(--accent-hover);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+input:not([type="file"]):not([type="hidden"]),
+textarea,
+select {
+  border: 1px solid var(--surface-border);
+  border-radius: 6px;
+  background: var(--bg-input);
+  color: var(--text-main);
+}
+
+input[type="file"] {
+  color: var(--text-muted);
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--text-link);
+  outline-offset: 2px;
+}
+
+input[type="file"]::file-selector-button {
+  margin-right: 10px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--bg-elevated);
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--surface-border);
+}
+
+section,
+.container,
+.upload-box {
+  border: 1px solid var(--surface-border);
+  border-radius: 10px;
+  background: var(--bg-main);
+}
+
+#debugBox,
+#consoleOutput,
+#log,
+#extractedText,
+textarea {
+  border: 1px solid var(--surface-border);
+  border-radius: 6px;
+  background: var(--bg-secondary);
+  color: var(--text-main);
+}
+
+#debugBox,
+#consoleOutput,
+#log {
+  color: var(--text-muted);
+}
+
+#status,
+.status,
+.hint {
+  color: var(--text-muted);
+}
+
+body.tool-page--downloader {
+  padding: 24px;
+}
+
+.tool-page--downloader .container {
+  width: min(560px, 100%);
+  padding: 20px;
+}
+
+.tool-page--downloader textarea {
+  resize: vertical;
+}
+
+.tool-page--downloader button.primary {
+  background: var(--accent);
+}
+
+.tool-page--dos #upload-screen {
+  background: var(--bg-secondary);
+}
+
+.tool-page--dos .upload-box {
+  border-color: var(--accent);
+  color: var(--text-main);
+}
+
+.tool-page--dos .upload-box p {
+  color: var(--text-muted);
+}
+
+.tool-page--dos .upload-button {
+  background: var(--accent);
+}
+
+.tool-page--dos .upload-button:hover {
+  background: var(--accent-hover);
+}
+
+.tool-page--check iframe {
+  display: block;
+  width: 100%;
+  max-width: 800px;
+  height: min(600px, 65vh);
+  border: 1px solid var(--surface-border);
+  border-radius: 8px;
+}
+
+.tool-page--runner #launch-btn {
+  border: 2px solid var(--accent);
+  background: transparent;
+  color: var(--accent-hover);
+  padding: 18px 40px;
+  font-size: 20px;
+  letter-spacing: 0.04em;
+}
+
+.tool-page--runner .runner-launcher {
+  display: flex;
+  min-height: 100vh;
+  align-items: center;
+  justify-content: center;
+  margin: -24px;
+  background: var(--bg-secondary);
+}
+
+.tool-page--runner #launch-btn:hover {
+  background: var(--bg-hover);
+  color: #fff;
+}
+
+.tool-page--runner #drop-zone,
+.tool-page--runner #browser-shell {
+  border-color: var(--surface-border);
+  border-radius: 8px;
+  background: var(--bg-main);
+}
+
+.tool-page--runner #drop-zone.drag-over {
+  border-color: var(--accent);
+  background: rgba(88, 101, 242, 0.12);
+}
+
+.tool-page--runner #drop-zone p {
+  color: var(--text-muted);
+}
+
+.tool-page--runner #drop-zone button {
+  border-color: var(--surface-border);
+  background: var(--bg-tertiary);
+  color: var(--text-main);
+}
+
+.tool-page--runner #drop-zone button:hover {
+  border-color: var(--accent);
+  background: var(--bg-hover);
+  color: #fff;
+}
+
+.tool-page--runner #tab-bar,
+.tool-page--runner #nav-bar {
+  background: var(--bg-tertiary);
+  border-color: var(--surface-border);
+}
+
+.tool-page--runner .tab {
+  border-color: var(--surface-border);
+  color: var(--text-muted);
+}
+
+.tool-page--runner .tab.active {
+  background: var(--bg-main);
+  color: #fff;
+}
+
+.tool-page--runner #new-tab-btn {
+  color: var(--text-muted);
+  background: transparent;
+}
+
+.tool-page--runner #new-tab-btn:hover {
+  color: var(--text-link);
+}
+
+.tool-page--runner #nav-bar button {
+  border-color: var(--surface-border);
+  background: var(--bg-main);
+  color: var(--text-main);
+}
+
+.tool-page--runner #nav-bar button:hover,
+.tool-page--runner #reopen-btn:hover,
+.tool-page--runner #fullscreen-btn:hover {
+  border-color: var(--accent);
+  background: var(--bg-hover);
+  color: #fff;
+}
+
+.tool-page--runner #url-bar {
+  background: var(--bg-input);
+  color: var(--text-main);
+}
+
+.tool-page--runner #url-bar:focus {
+  border-color: var(--accent);
+}
+
+.tool-page--runner #reopen-menu {
+  border-color: var(--surface-border);
+  background: var(--bg-main);
+}
+
+.tool-page--runner .reopen-item {
+  border-color: var(--surface-border);
+  color: var(--text-main);
+}
+
+.tool-page--runner .reopen-item:hover {
+  background: var(--bg-hover);
+  color: #fff;
+}
+
+.tool-page--runner .reopen-empty {
+  color: var(--text-muted);
+}
+
+.tool-page--runner #loading-bar {
+  background: var(--accent);
+}
+
+.tool-page--runner #frame-overlay {
+  color: #fff;
+}
+
+@media (max-width: 600px) {
+  body.tool-page {
+    padding: 16px;
+  }
+
+  body.tool-page--card {
+    width: calc(100% - 16px);
+    margin: 8px auto;
+    padding: 20px;
+  }
+
+  .tool-page--downloader .btn-group {
+    flex-direction: column;
+  }
+
+  .tool-page--runner #nav-bar {
+    flex-wrap: wrap;
+  }
+
+  .tool-page--runner #nav-right {
+    width: 100%;
+    flex-wrap: wrap;
+    margin-left: 0;
+  }
+}

@@ -256,32 +256,12 @@ display: block;
 }
 
 </style>
+<link rel="stylesheet" href="theme.css">
 </head>
-<body>
+<body class="tool-page tool-page--runner">
 
-<div id="launcher" style="
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  min-height:100vh;
-  background:#111;
-  margin:-24px;
-">
-  <button id="launch-btn" style="
-    background:transparent;
-    border:2px solid #0f0;
-    color:#0f0;
-    padding:18px 40px;
-    border-radius:8px;
-    cursor:pointer;
-    font-size:20px;
-    font-family:sans-serif;
-    letter-spacing:0.04em;
-    transition:background 0.15s,color 0.15s;
-  "
-  onmouseover="this.style.background='rgba(0,255,0,0.12)'"
-  onmouseout="this.style.background='transparent'"
-  onclick="launchInNewTab()">Launch</button>
+<div class="runner-launcher">
+  <button id="launch-btn" onclick="launchInNewTab()">Launch</button>
 </div>
 
 <template id="app-tpl"><!DOCTYPE html>
@@ -542,8 +522,9 @@ display: block;
 }
 
 </style>
+<link rel="stylesheet" href="theme.css">
 </head>
-<body>
+<body class="tool-page tool-page--runner">
 
 <h2>File Runner</h2>
 

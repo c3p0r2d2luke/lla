@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Other Tools - LLA</title>
+  <link rel="stylesheet" href="theme.css">
+  <style>
+    .index-shell {
+      width: min(100%, 900px);
+      margin: 0 auto;
+    }
+
+    .index-header {
+      margin-bottom: 24px;
+    }
+
+    .index-header p {
+      color: var(--text-muted);
+    }
+
+    .tool-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+      gap: 12px;
+    }
+
+    .tool-card {
+      display: block;
+      padding: 18px;
+      border: 1px solid var(--surface-border);
+      border-radius: 8px;
+      background: var(--bg-main);
+      color: var(--text-main);
+      text-decoration: none;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .tool-card:hover {
+      border-color: var(--accent);
+      background: var(--bg-hover);
+    }
+
+    .tool-card h2 {
+      margin: 0 0 8px;
+      font-size: 1.05rem;
+    }
+
+    .tool-card p {
+      margin: 0;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body class="tool-page">
+  <main class="index-shell">
+    <header class="index-header">
+      <h1>Other Tools</h1>
+      <p>Utilities and experiments from LLA.</p>
+    </header>
+
+    <nav class="tool-grid" aria-label="Other tools">
+      <a class="tool-card" href="hiding.html">
+        <h2>Hide Text and Files</h2>
+        <p>Embed optional text and a file in a carrier, or extract a hidden payload.</p>
+      </a>
+      <a class="tool-card" href="blocksi.html">
+        <h2>Blocksi Exorciser</h2>
+        <p>Scan for, hide, or remove matching injected page elements.</p>
+      </a>
+      <a class="tool-card" href="ant.html">
+        <h2>Anticlose</h2>
+        <p>Open the tab protection demo.</p>
+      </a>
+      <a class="tool-card" href="apk.html">
+        <h2>Toolkit + APK Loader</h2>
+        <p>Combine and extract files, or try loading an APK in the emulator.</p>
+      </a>
+      <a class="tool-card" href="js.html">
+        <h2>DOS File Player</h2>
+        <p>Choose a .jsdos file to launch it in the player.</p>
+      </a>
+      <a class="tool-card" href="download.html">
+        <h2>Proxy File Downloader</h2>
+        <p>Preview or download a file through the configured proxy.</p>
+      </a>
+      <a class="tool-card" href="check.html">
+        <h2>Iframe + Console Logs</h2>
+        <p>Open the iframe and inspect messages reported by its page.</p>
+      </a>
+      <a class="tool-card" href="files.html">
+        <h2>File Runner</h2>
+        <p>Load local files or a ZIP into the browser-style file runner.</p>
+      </a>
+    </nav>
+  </main>
+</body>
+</html>
