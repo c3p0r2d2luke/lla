@@ -1,3 +1,6 @@
 [submodule "s/s/arctic"]
 	path = s/s/arctic
 	url = https://github.com/sealiee11/arctic
+[submodule "s/arctic"]
+	path = s/arctic
+	url = https://github.com/sealiee11/arctic
