@@ -46,10 +46,15 @@
         border-color: #3a3a3a;
     }
 
-    button {
-        width: 100%;
-        padding: 10px;
+    .btn-group {
+        display: flex;
+        gap: 10px;
         margin-top: 10px;
+    }
+
+    button {
+        flex: 1;
+        padding: 10px;
         background: #1f1f1f;
         border: 1px solid #2a2a2a;
         border-radius: 6px;
@@ -63,6 +68,15 @@
 
     button:active {
         background: #141414;
+    }
+
+    button.primary {
+        background: #252b33;
+        border-color: #38424f;
+    }
+
+    button.primary:hover {
+        background: #2d3540;
     }
 
     .status {
@@ -99,14 +113,16 @@
 <div class="container">
     <h2>Proxy File Downloader</h2>
 
-    <input id="url" placeholder="Paste URL here..." />
+    <input id="url" placeholder="Paste URL here..." oninput="resetCache()" />
 
-    <button onclick="fetchFile()">Fetch</button>
-    <button onclick="downloadFile()">Download</button>
+    <div class="btn-group">
+        <button onclick="previewFile()">Preview (Optional)</button>
+        <button class="primary" onclick="downloadFile()">Download</button>
+    </div>
 
     <div class="status" id="status"></div>
 
-    <textarea id="preview" placeholder="Preview will appear here..."></textarea>
+    <textarea id="preview" placeholder="Preview will appear here if you click Preview..." readonly></textarea>
 
     <div class="hint">
         Uses proxy on port 3001 to bypass CORS.
@@ -116,8 +132,16 @@
 <script>
 const PROXY = "https://lla.ipv64.net/proxy/fetch?url=";
 
-let blobData = null;
+let cachedUrl = null;
+let cachedBlob = null;
+let cachedType = "";
 let fileName = "download.bin";
+
+function resetCache() {
+    cachedUrl = null;
+    cachedBlob = null;
+    cachedType = "";
+}
 
 function guessFileName(url, type) {
     try {
@@ -127,8 +151,9 @@ function guessFileName(url, type) {
 
         if (type) {
             if (type.includes("png")) return "image.png";
-            if (type.includes("jpeg")) return "image.jpg";
+            if (type.includes("jpeg") || type.includes("jpg")) return "image.jpg";
             if (type.includes("html")) return "page.html";
+            if (type.includes("json")) return "data.json";
             if (type.includes("pdf")) return "file.pdf";
         }
     } catch {}
@@ -136,7 +161,27 @@ function guessFileName(url, type) {
     return "download.bin";
 }
 
-async function fetchFile() {
+// Shared fetch logic so we don't fetch twice if already previewed
+async function getFileData(url) {
+    if (cachedUrl === url && cachedBlob) {
+        return { blob: cachedBlob, type: cachedType, name: fileName };
+    }
+
+    const status = document.getElementById("status");
+    status.textContent = "Fetching via proxy...";
+
+    const res = await fetch(PROXY + encodeURIComponent(url));
+    if (!res.ok) throw new Error("Proxy error: " + res.status);
+
+    cachedType = res.headers.get("content-type") || "";
+    cachedBlob = await res.blob();
+    cachedUrl = url;
+    fileName = guessFileName(url, cachedType);
+
+    return { blob: cachedBlob, type: cachedType, name: fileName };
+}
+
+async function previewFile() {
     const url = document.getElementById("url").value.trim();
     const status = document.getElementById("status");
     const preview = document.getElementById("preview");
@@ -146,49 +191,54 @@ async function fetchFile() {
         return;
     }
 
-    status.textContent = "Fetching via proxy...";
-
     try {
-        const res = await fetch(PROXY + encodeURIComponent(url));
+        const data = await getFileData(url);
+        status.textContent = "Preview loaded: " + data.name;
 
-        if (!res.ok) throw new Error("Proxy error");
+        const isText = data.type.includes("text") || 
+                       data.type.includes("json") || 
+                       data.type.includes("xml") || 
+                       data.type.includes("javascript");
 
-        const type = res.headers.get("content-type") || "";
-
-        blobData = await res.blob();
-        fileName = guessFileName(url, type);
-
-        status.textContent = "Loaded: " + fileName;
-
-        if (type.includes("text")) {
-            preview.value = await blobData.text();
+        if (isText) {
+            preview.value = await data.blob.text();
         } else {
-            preview.value = "[Binary file — no preview]";
+            preview.value = `[Binary file (${data.type || "unknown type"}) — ready to download]`;
         }
-
     } catch (err) {
         console.error(err);
-        status.textContent = "Failed to fetch via proxy.";
+        status.textContent = "Failed to fetch preview via proxy.";
     }
 }
 
-function downloadFile() {
-    if (!blobData) {
-        alert("No file loaded.");
+async function downloadFile() {
+    const url = document.getElementById("url").value.trim();
+    const status = document.getElementById("status");
+
+    if (!url) {
+        status.textContent = "Enter a URL.";
         return;
     }
 
-    const url = URL.createObjectURL(blobData);
+    try {
+        // Will use cached blob if already previewed, otherwise fetches directly
+        const data = await getFileData(url);
+        status.textContent = "Downloading: " + data.name;
 
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = fileName;
+        const objectUrl = URL.createObjectURL(data.blob);
+        const a = document.createElement("a");
+        a.href = objectUrl;
+        a.download = data.name;
 
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
 
-    URL.revokeObjectURL(url);
+        URL.revokeObjectURL(objectUrl);
+    } catch (err) {
+        console.error(err);
+        status.textContent = "Failed to download via proxy.";
+    }
 }
 </script>
 
