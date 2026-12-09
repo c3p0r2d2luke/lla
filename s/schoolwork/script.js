@@ -12,7 +12,164 @@ const coverURL = "https://raw.githubusercontent.com/gn-math/covers/main";
 const htmlURL = "https://lla.ipv64.net/s/schoolwork/html-main";
 let zones = [];
 let popularityData = {};
+const zoneHtmlCache = new Map();
+const zoneStorageWindows = new Map();
 const featuredContainer = document.getElementById('featuredZones');
+window.addEventListener("message", event => {
+    const operation = event.data && event.data.type === "lla-zone-storage" && event.data.operation;
+    if (!zoneStorageWindows.has(event.source) || !operation) {
+        return;
+    }
+
+    if (operation === "set" && typeof event.data.key === "string" && typeof event.data.value === "string") {
+        const oldValue = localStorage.getItem(event.data.key);
+        localStorage.setItem(event.data.key, event.data.value);
+        broadcastZoneStorage(event.source, operation, event.data.key, oldValue, event.data.value);
+    } else if (operation === "remove" && typeof event.data.key === "string") {
+        const oldValue = localStorage.getItem(event.data.key);
+        localStorage.removeItem(event.data.key);
+        broadcastZoneStorage(event.source, operation, event.data.key, oldValue, null);
+    } else if (operation === "clear") {
+        localStorage.clear();
+        broadcastZoneStorage(event.source, operation, null, null, null);
+    }
+});
+
+function broadcastZoneStorage(source, operation, key, oldValue, newValue) {
+    for (const [gameWindow] of zoneStorageWindows) {
+        if (gameWindow.closed) {
+            zoneStorageWindows.delete(gameWindow);
+        } else if (gameWindow !== source) {
+            gameWindow.postMessage({
+                type: "lla-zone-storage-update",
+                operation,
+                key,
+                oldValue,
+                newValue
+            }, "*");
+        }
+    }
+}
+
+function createZoneStorageBridge(initialStorage) {
+    const values = Object.assign(Object.create(null), JSON.parse(initialStorage));
+    const storage = Object.create(null);
+    const notify = (operation, key, value) => {
+        if (window.opener) {
+            window.opener.postMessage({ type: "lla-zone-storage", operation, key, value }, "*");
+        }
+    };
+    const set = (key, value) => {
+        key = String(key);
+        value = String(value);
+        const oldValue = Object.prototype.hasOwnProperty.call(values, key) ? values[key] : null;
+        values[key] = value;
+        notify("set", key, value);
+        return oldValue;
+    };
+    const remove = key => {
+        key = String(key);
+        const oldValue = Object.prototype.hasOwnProperty.call(values, key) ? values[key] : null;
+        delete values[key];
+        notify("remove", key);
+        return oldValue;
+    };
+
+    Object.defineProperties(storage, {
+        length: { enumerable: false, get: () => Object.keys(values).length },
+        key: { enumerable: false, value: index => Object.keys(values)[index] ?? null },
+        getItem: { enumerable: false, value: key => Object.prototype.hasOwnProperty.call(values, String(key)) ? values[String(key)] : null },
+        setItem: { enumerable: false, value: set },
+        removeItem: { enumerable: false, value: remove },
+        clear: {
+            enumerable: false,
+            value: () => {
+                for (const key of Object.keys(values)) {
+                    delete values[key];
+                }
+                notify("clear");
+            }
+        }
+    });
+
+    const proxy = new Proxy(storage, {
+        get(target, property, receiver) {
+            if (Reflect.has(target, property)) {
+                return Reflect.get(target, property, receiver);
+            }
+            return typeof property === "string" ? values[property] : undefined;
+        },
+        set(target, property, value) {
+            if (typeof property !== "string" || Reflect.has(target, property)) {
+                return false;
+            }
+            set(property, value);
+            return true;
+        },
+        deleteProperty(target, property) {
+            if (typeof property !== "string" || Reflect.has(target, property)) {
+                return false;
+            }
+            remove(property);
+            return true;
+        },
+        ownKeys(target) {
+            return [...new Set([...Reflect.ownKeys(target), ...Object.keys(values)])];
+        },
+        getOwnPropertyDescriptor(target, property) {
+            if (Reflect.has(target, property)) {
+                return Reflect.getOwnPropertyDescriptor(target, property);
+            }
+            if (typeof property === "string" && Object.prototype.hasOwnProperty.call(values, property)) {
+                return { configurable: true, enumerable: true, writable: true, value: values[property] };
+            }
+        }
+    });
+
+    window.addEventListener("message", event => {
+        if (event.source !== window.opener || !event.data || event.data.type !== "lla-zone-storage-update") {
+            return;
+        }
+        const { operation, key, oldValue, newValue } = event.data;
+        if (operation === "set" && typeof key === "string" && typeof newValue === "string") {
+            values[key] = newValue;
+        } else if (operation === "remove" && typeof key === "string") {
+            delete values[key];
+        } else if (operation === "clear") {
+            for (const storedKey of Object.keys(values)) {
+                delete values[storedKey];
+            }
+        } else {
+            return;
+        }
+        window.dispatchEvent(new StorageEvent("storage", {
+            key: operation === "clear" ? null : key,
+            oldValue,
+            newValue,
+            url: ""
+        }));
+    });
+
+    Object.defineProperty(window, "localStorage", { configurable: true, value: proxy });
+}
+
+function addZoneStorageBridge(html) {
+    const initialStorage = Object.create(null);
+    for (let index = 0; index < localStorage.length; index++) {
+        const key = localStorage.key(index);
+        initialStorage[key] = localStorage.getItem(key);
+    }
+    const serializedStorage = JSON.stringify(JSON.stringify(initialStorage)).replace(/</g, "\\u003c");
+    const bridge = `<script>(${createZoneStorageBridge.toString()})(${serializedStorage});</script>`;
+    if (/<head\b[^>]*>/i.test(html)) {
+        return html.replace(/<head\b[^>]*>/i, match => match + bridge);
+    }
+    if (/<html\b[^>]*>/i.test(html)) {
+        return html.replace(/<html\b[^>]*>/i, match => `${match}<head>${bridge}</head>`);
+    }
+    return `<head>${bridge}</head>${html}`;
+}
+
 async function listZones() {
     try {
       let sharesponse;
@@ -236,6 +393,7 @@ function openZone(file) {
     } else {
         const url = file.url.replace("{COVER_URL}", coverURL).replace("{HTML_URL}", htmlURL);
         fetch(url+"?t="+Date.now()).then(response => response.text()).then(html => {
+            zoneHtmlCache.set(String(file.id), html);
             if (zoneFrame.contentDocument === null) {
                 zoneFrame = document.createElement("iframe");
                 zoneFrame.id = "zoneFrame";
@@ -260,15 +418,17 @@ function openZone(file) {
 }
 
 function aboutBlank() {
-    const newWindow = window.open("about:blank", "_blank");
-    let zone = zones.find(zone => zone.id + '' === document.getElementById('zoneId').textContent).url.replace("{COVER_URL}", coverURL).replace("{HTML_URL}", htmlURL);
-    fetch(zone+"?t="+Date.now()).then(response => response.text()).then(html => {
-        if (newWindow) {
-            newWindow.document.open();
-            newWindow.document.write(html);
-            newWindow.document.close();
-        }
-    })
+    const zoneId = document.getElementById('zoneId').textContent;
+    const zone = zones.find(zone => String(zone.id) === zoneId);
+    const html = zone && zoneHtmlCache.get(zoneId);
+    if (!html) {
+        alert("Game is still loading. Please try again.");
+        return;
+    }
+    const gameWindow = window.open(`data:text/html;charset=utf-8,${encodeURIComponent(addZoneStorageBridge(html))}`, "_blank");
+    if (gameWindow) {
+        zoneStorageWindows.set(gameWindow, zoneId);
+    }
 }
 
 function closeZone() {
