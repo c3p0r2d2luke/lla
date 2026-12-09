@@ -4,3 +4,6 @@
 [submodule "s/arctic"]
 	path = s/arctic
 	url = https://github.com/sealiee11/arctic
+[submodule "s/schoolwork/gn1"]
+	path = s/schoolwork/gn1
+	url = https://github.com/613potato-crypto/gn-math.github.io
