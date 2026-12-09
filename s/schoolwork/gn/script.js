@@ -9,7 +9,7 @@ const zonesurls = [
 ];
 let zonesURL = zonesurls[Math.floor(Math.random() * zonesurls.length)];
 const coverURL = "https://raw.githubusercontent.com/gn-math/covers/main";
-const htmlURL = "https://lla.ipv64.net/s/schoolwork/html-main";
+const htmlURL = "https://lla.ipv64.net/s/schoolwork/gn/html-main";
 let zones = [];
 let popularityData = {};
 const zoneHtmlCache = new Map();
