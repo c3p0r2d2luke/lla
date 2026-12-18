@@ -170,7 +170,7 @@ Run npm commands from `s/`:
 | `npm ci` | Install the exact dependencies from `s/package-lock.json` |
 | `npm run check:chat-core` | Strict type-check selected browser modules |
 | `npm run check:chat-server` | Type-check the Node server |
-| `npm run build:chat` | Compile browser TypeScript to `chat/public/` and server TypeScript to `chat/dist/` |
+| `npm run build:chat` | Copy static assets and compile/obfuscate browser code into `chat/dist/public/`, then compile the server to `chat/dist/` |
 | `npm run start:chat` | Build and run the local chat server |
 | `node --env-file=chat/.env chat/dist/server.js` | Run the already-built server without rebuilding |
 | `npm exec eslint -- chat --ext .js --cache` | Lint chat JavaScript files |
@@ -180,8 +180,10 @@ placeholder that exits with an error; it is not a test command.
 
 The browser TypeScript files compile to classic scripts that share globals.
 Their order in `public/index.html` is intentional; preserve it when editing
-the script list. The server only serves browser assets from `public/`; it does
-not serve TypeScript source, `.env` files, or the `dist/` directory.
+the script list. `public/` contains the readable source shell and static assets;
+the build places obfuscated JavaScript and copied static assets in
+`dist/public/`, which the compiled server serves. It does not serve TypeScript
+source, `.env` files, or the server's `dist/` files.
 
 ## Features
 

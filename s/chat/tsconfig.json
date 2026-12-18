@@ -5,7 +5,7 @@
     "moduleDetection": "legacy",
     "lib": ["ES2022", "DOM"],
     "rootDir": "src",
-    "outDir": "public",
+    "outDir": "dist/public",
     "strict": false,
     "noEmitOnError": true,
     "skipLibCheck": true

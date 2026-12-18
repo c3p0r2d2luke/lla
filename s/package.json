@@ -5,7 +5,7 @@
   "main": "script.js",
   "type": "module",
   "scripts": {
-    "build:chat": "tsc -p chat/tsconfig.json && tsc -p chat/tsconfig.server.json",
+    "build:chat": "node chat/build.mjs",
     "check:chat-core": "tsc --noEmit --strict --target ES2022 --module ES2022 --moduleResolution Bundler --lib ES2022,DOM --skipLibCheck chat/src/chat-config.d.ts chat/src/browser-globals.d.ts chat/src/ad.ts chat/src/ui-dialogs.ts chat/src/discord-config.ts chat/src/chat-redirect.ts chat/src/spotify-callback.ts",
     "check:chat-server": "tsc --noEmit -p chat/tsconfig.server.json",
     "start:chat": "npm run build:chat && node --env-file=chat/.env chat/dist/server.js",
@@ -27,6 +27,7 @@
     "@types/http-proxy": "^1.17.17",
     "@types/node": "^26.6.4",
     "eslint": "^10.0.3",
+    "javascript-obfuscator": "^5.12.1",
     "typescript": "^7.0.2"
   },
   "dependencies": {

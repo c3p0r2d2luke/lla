@@ -8,10 +8,7 @@ import { fileURLToPath } from "node:url";
 import httpProxy from "http-proxy";
 
 const serverDirectory = dirname(fileURLToPath(import.meta.url));
-const publicDirectory = resolve(
-  serverDirectory,
-  serverDirectory.endsWith(`${sep}dist`) ? "../public" : "public",
-);
+const publicDirectory = resolve(serverDirectory, "public");
 const host = process.env.HOST || "0.0.0.0";
 const port = Number(process.env.PORT || 3501);
 const configuredBasePath = process.env.CHAT_BASE_PATH?.trim() || "/s/chat";
